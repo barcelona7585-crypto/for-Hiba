@@ -1,0 +1,143 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>For Hiba</title>
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;
+min-height:100vh;
+min-height:100dvh;
+background:radial-gradient(ellipse at 50% 42%,#230d19,#0c080e 46%,#030305 85%);
+color:#f9e9ee;
+display:grid;
+place-items:center;
+font-family:Georgia,serif;
+}
+main{width:min(100%,540px);padding:18px 12px 28px;text-align:center}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
+#message{opacity:0;transform:translateY(12px);transition:2.4s;min-height:130px}
+#message.show{opacity:1;transform:none}
+h1{font-size:clamp(30px,8vw,48px);font-weight:normal;color:#ff9cb2;margin:0 0 12px}
+p{font-size:clamp(18px,4.7vw,24px);line-height:1.6}
+em{color:#d9b6c2}
+button{background:transparent;border:1px solid #67404e;border-radius:24px;color:#e3c8d2;padding:9px 20px;cursor:pointer;opacity:0;pointer-events:none}
+button.show{opacity:1;pointer-events:auto}
+</style>
+</head>
+<body>
+<main>
+<canvas id="art" width="200" height="190"></canvas>
+<section id="message">
+<h1>Thank you, Hiba.</h1>
+<p>Thank you for everything.<br>
+<em>But now, it's time to say goodbye.</em></p>
+</section>
+<button id="replay">Replay</button>
+</main>
+<script>
+const canvas=document.getElementById('art');
+const ctx=canvas.getContext('2d');
+const message=document.getElementById('message');
+const replay=document.getElementById('replay');
+const red=['#490c21','#710e2a','#991334','#c21b40','#ed3052','#ff5571','#ff91a1'];
+const green=['#153a30','#20553b','#34784c','#5c9b61'];
+let seed=47;
+function rand(){
+seed=(seed*1664525+1013904223)>>>0;
+return seed/4294967296;
+}
+function rose(x,y,r){
+const a=[];
+for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){
+let u=i/r,v=j/r,ang=Math.atan2(v,u);
+let d=Math.sqrt(u*u+v*v*1.18);
+if(d>.92+.055*Math.cos(5*ang)+.025*Math.cos(9*ang))continue;
+let s=3+Math.round(Math.sin(17*d-2*ang+.7*Math.sin(3*ang))*1.25-v*1.2);
+if(d<.16)s=1;
+if(d>.82&&v>0)s=1;
+a.push({x:x+i,y:y+j,c:red[Math.max(0,Math.min(6,s))]});
+}
+return a;
+}
+function line(x,y,X,Y){
+let a=[],n=Math.max(Math.abs(X-x),Math.abs(Y-y));
+for(let i=0;i<=n;i++){
+let t=i/n;
+for(let k=-1;k<=1;k++)
+a.push({x:Math.round(x+(X-x)*t)+k,y:Math.round(y+(Y-y)*t),c:green[k+1]});
+}
+return a;
+}
+function leaf(x,y,dir){
+let a=[];
+for(let j=-8;j<=8;j++)for(let i=-12;i<=12;i++){
+let u=i/12,v=(j+dir*i*.45)/7;
+if(u*u+v*v>1)continue;
+a.push({x:x+i,y:y+j,c:green[Math.abs(v)<.15?3:v<0?2:1]});
+}
+return a;
+}
+const first=[...line(100,70,100,156),...leaf(87,116,1),...leaf(113,132,-1),...rose(100,60,24)];
+const flowers=[[100,55,20],[73,62,19],[127,62,19],[51,80,18],[149,80,18],[78,91,19],[122,91,19],[100,105,20],[100,30,16]];
+const target=[];
+for(const [x,y,r] of flowers){
+target.push(...line(x,y+8,100,163));
+target.push(...leaf(x+(x<100?-4:4),y+30,x<100?1:-1));
+}
+for(let y=119;y<=177;y++){
+let half=Math.round(43*(177-y)/58);
+for(let x=100-half;x<=100+half;x++)
+target.push({x,y,c:(x+y)%11===0?'#c68c99':x<100?'#805065':'#b77a87'});
+}
+for(let y=148;y<154;y++)for(let x=79;x<=121;x++)
+target.push({x,y,c:y===149?'#ff829a':'#a71b40'});
+for(const [x,y,r] of flowers)target.push(...rose(x,y,r));
+const particles=target.map(p=>{
+let s=first[Math.floor(rand()*first.length)];
+return {...p,sx:s.x,sy:s.y,sc:s.c,delay:rand()*1.5};
+});
+let start=0,done=false,frame=0;
+function ease(t){t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
+function paint(p){ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,1,1)}
+function draw(now){
+if(!start)start=now;
+let t=(now-start)/1000;
+ctx.clearRect(0,0,200,190);
+if(t<3){
+first.forEach((p,i)=>{
+ctx.globalAlpha=ease((t-i/first.length)/.7);
+paint(p);
+});
+ctx.globalAlpha=1;
+}else if(t<8){
+for(const p of particles){
+let q=ease((t-3-p.delay)/3.4);
+ctx.fillStyle=q<.45?p.sc:p.c;
+ctx.fillRect(Math.round(p.sx+(p.x-p.sx)*q),Math.round(p.sy+(p.y-p.sy)*q-Math.sin(q*Math.PI)*10),1,1);
+}
+}else{
+target.forEach(paint);
+}
+if(t>8.3&&!done){
+done=true;
+message.classList.add('show');
+replay.classList.add('show');
+}
+if(!done)frame=requestAnimationFrame(draw);
+}
+function play(){
+cancelAnimationFrame(frame);
+start=0;done=false;
+message.classList.remove('show');
+replay.classList.remove('show');
+frame=requestAnimationFrame(draw);
+}
+replay.onclick=play;
+play();
+</script>
+</body>
+</html>
